@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teodoro Turismo - Reservas</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary-bg: #1a1a2e;
+            --secondary-bg: #16213e;
+            --gold: #d4af37;
+            --white: #ffffff;
+            --text-muted: #8a8a9e;
+            --button-hover: #b99a2c;
+            --success: #27ae60;
+            --danger: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--white);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Container principal do "App" */
+        #app {
+            width: 100%;
+            max-width: 450px; /* Estilo de smartphone */
+            background-color: var(--secondary-bg);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Navbar Superior */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 2px solid var(--gold);
+            background-color: #111;
+        }
+
+        header h1 {
+            color: var(--gold);
+            margin: 0;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        header h1 span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .header-icons {
+            display: flex;
+            gap: 15px;
+            color: var(--gold);
+            cursor: pointer;
+        }
+
+        /* Seção do Ônibus (Hero) */
+        .hero {
+            padding: 20px;
+            text-align: center;
+            background: radial-gradient(circle, #222 0%, #111 100%);
+            border-bottom: 2px solid var(--gold);
+        }
+
+        .hero img.bus-img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 4px solid var(--gold);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+            margin-bottom: 15px;
+        }
+
+        .hero h2 {
+            font-size: 1.1rem;
+            margin: 10px 0;
+            color: var(--gold);
+        }
+
+        /* Widgets e Botões */
+        .widget, .feedback-form, .admin-panel {
+            padding: 15px;
+            margin: 10px;
+            border-radius: 10px;
+            background-color: #1a1a2e;
+            border: 1px solid var(--gold);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: #222;
+            border: 1px solid var(--text-muted);
+            border-radius: 5px;
+            color: var(--white);
+            box-sizing: border-box;
+        }
+
+        button.btn-search {
+            background-color: var(--gold);
+            color: #111;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        button.btn-search:hover {
+            background-color: var(--button-hover);
+        }
+
+        /* Mapa de Assentos */
+        .seat-map-container {
+            display: grid;
+            gap: 5px;
+            padding: 10px;
+            background-color: #111;
+            border-radius: 10px;
+            border: 1px solid var(--gold);
+            overflow-x: auto;
+        }
+
+        .floor-label {
+            grid-column: span 100;
+            background-color: #222;
+            padding: 8px;
+            text-align: center;
+            color: var(--gold);
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        /* Estilo do ônibus Double Decker no grid */
+        .dd-seat-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            grid-column: span 1; /* Para alinhar na vertical */
+        }
+
+        .seat {
+            width: 40px;
+            height: 40px;
+            background-color: var(--white);
+            color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            transition: 0.3s;
+            position: relative;
+        }
+
+        .seat.occupied { background-color: #555; color: #888; cursor: not-allowed; }
+        .seat.selected { background-color: var(--success); color: var(--white); border: 2px solid var(--white); }
+        .seat.has-wifi { box-shadow: 0 0 5px rgba(39, 174, 96, 0.7); }
+
+        .aisle { grid-column: 2 / 3; width: 30px; }
+
+        /* Pricing Card */
+        .pricing-card {
+            border-top: 1px solid var(--text-muted);
+            padding-top: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .price-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .remainder-date {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* Bilhete Digital */
+        .ticket-view {
+            padding: 20px;
+            background: linear-gradient(135deg, #222 0%, #111 100%);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        #qrcode {
+            margin: 20px auto;
+            display: inline-block;
+            padding: 10px;
+            background: #fff;
+            border-radius: 5px;
+        }
+
+        /* Admin Panel - Modal Oculto */
+        .admin-panel {
+            position: absolute;
+            top: 60px;
+            right: 15px;
+            width: 300px;
+            background-color: #111;
+            border: 2px solid var(--gold);
+            z-index: 100;
+            display: none;
+        }
+
+        /* Feedback Section */
+        .feedback-form label {
+            color: var(--gold);
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        /* Footer Nav */
+        footer {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px;
+            border-top: 2px solid var(--gold);
+            background-color: #111;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        footer .active { color: var(--gold); }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <h1>TEODORO<span>TURISMO</span></h1>
+        <div class="header-icons">
+            <span id="open-admin">&#x2699;</span> <span>&#x1F464;</span> </div>
+    </header>
+
+    <div class="admin-panel widget" id="admin-panel">
+        <h3>Painel do Gestor</h3>
+        <input type="text" id="admin-origin" placeholder="Origem (Varginha)">
+        <input type="text" id="admin-dest" placeholder="Destino (Aparecida)">
+        <input type="date" id="admin-date" value="2026-12-18">
+        <input type="time" id="admin-time" value="21:50">
+        <input type="number" id="admin-price" placeholder="Valor Integral (125,00)">
+        <button class="btn-search" onclick="saveAdminData()">SALVAR E ATUALIZAR</button>
+        <button class="btn-search danger" style="background-color: var(--danger);" onclick="toggleAdmin()">FECHAR</button>
+    </div>
+
+    <div class="hero">
+        <img src="path_to_your_bus_image.png" alt="Teodoro Turismo Ônibus TOD-1A22" class="bus-img">
+        <h2>Sua Jornada Começa Aqui</h2>
+        <span class="active">Varginha &#10141; Aparecida</span>
+    </div>
+
+    <div class="widget" id="search-view">
+        <p>Saída: <span id="display-date">18/12/2026</span> - <span id="display-time">21:50</span> h</p>
+        <label>Escolha o Modelo:</label>
+        <select id="bus-model-select">
+            <option value="DD56">Double Decker 56 Lugares (Wi-Fi)</option>
+            <option value="LD44">LD 44 Lugares (Wi-Fi)</option>
+            <option value="LD46">LD 46 Lugares (Wi-Fi)</option>
+        </select>
+        <button class="btn-search" onclick="showSeatMap()">BUSCAR VIAGEM</button>
+    </div>
+
+    <div class="widget" id="seat-map-view" style="display:none;">
+        <h3 id="seat-map-title">Mapa de Assentos - DD56</h3>
+        
+        <div class="seat-map-container" id="seats-container">
+            </div>
+
+        <div class="pricing-card" id="pricing-view">
+            <div class="price-line"><strong>Total:</strong> <span id="total-price-display">R$ 125,00</span></div>
+            <div class="price-line"><strong>Entrada (50% agora):</strong> <span id="entry-price-display">R$ 62,50</span></div>
+            <div class="price-line"><span class="remainder-date">* Restante (R$ 62,50) até 20/11/2026</span></div>
+            
+            <label>Pagamento:</label>
+            <select id="payment-method">
+                <option value="Pix">Pix (QR Code Instantâneo)</option>
+                <option value="Cartão">Cartão de Crédito</option>
+                <option value="Boleto">Boleto</option>
+            </select>
+            <button class="btn-search" onclick="confirmBooking()">CONFIRMAR RESERVA</button>
+        </div>
+    </div>
+
+    <div class="ticket-view widget" id="ticket-view">
+        <h3 style="color: var(--success);">&#x2713; Resumo do Bilhete Digital</h3>
+        <p id="ticket-details"></p>
+        <p class="remainder-date">* Apresente o QR Code no embarque.</p>
+        <div id="qrcode"></div> <button class="btn-search" style="background-color: var(--success);" onclick="resetToHome()">VOLTAR AO INÍCIO</button>
+    </div>
+
+    <div class="feedback-form widget" id="feedback-view" style="display:none;">
+        <h3 style="color: var(--gold);">Sua Opinião Importa</h3>
+        <label>Feedback da Viagem</label>
+        <select><option>⭐⭐⭐⭐⭐ (Excelente)</option><option>⭐⭐⭐⭐ (Bom)</option><option>⭐⭐⭐ (Médio)</option><option>⭐⭐ (Ruim)</option><option>⭐ (Péssimo)</option></select>
+        <label>Ônibus (TOD-1A22):</label>
+        <select><option>Excelente</option><option>Limpo</option><option>Confortável</option><option>Poderia melhorar</option></select>
+        <label>Guias:</label>
+        <select><option>Excelente</option><option>Atencioso</option><option>Profissional</option><option>Insuficiente</option></select>
+        <label>Motoristas:</label>
+        <select><option>Seguro e Profissional</option><option>Rápido d+</option><option>Insuficiente</option></select>
+        <textarea placeholder="Deixe seu comentário aqui..." rows="4"></textarea>
+        <button class="btn-search" onclick="submitFeedback()">ENVIAR AVALIAÇÃO</button>
+    </div>
+
+    <footer id="footer-nav">
+        <span onclick="resetToHome()" class="active">&#127968;<br>Início</span>
+        <span onclick="showFeedbacks()">&#x1F4AC;<br>Feedbacks</span>
+    </div>
+
+    <script>
+        // Dados padrão da viagem (editáveis no Admin)
+        let tripData = {
+            origin: "Varginha",
+            dest: "Aparecida",
+            date: "18/12/2026",
+            time: "21:50",
+            fullPrice: 125.00
+        };
+
+        let selectedSeat = null;
+
+        // Função para Alternar o Painel de Administração
+        function toggleAdmin() {
+            const panel = document.getElementById('admin-panel');
+            panel.style.display = (panel.style.display === 'block') ? 'none' : 'block';
+        }
+
+        // Função para salvar dados no Admin e atualizar a UI
+        function saveAdminData() {
+            const newOrigin = document.getElementById('admin-origin').value || "Varginha";
+            const newDest = document.getElementById('admin-dest').value || "Aparecida";
+            const newDateStr = document.getElementById('admin-date').value;
+            const newTime = document.getElementById('admin-time').value;
+            const newPriceStr = document.getElementById('admin-price').value || "125.00";
+
+            if (newDateStr) {
+                const parts = newDateStr.split("-");
+                tripData.date = `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            if (newTime) tripData.time = newTime;
+
+            tripData.origin = newOrigin;
+            tripData.dest = newDest;
+            tripData.fullPrice = parseFloat(newPriceStr);
+
+            // Atualiza a visualização
+            document.getElementById('display-date').innerText = tripData.date;
+            document.getElementById('display-time').innerText = tripData.time;
+            document.getElementById('total-price-display').innerText = `R$ ${tripData.fullPrice.toFixed(2)}`;
+            const entryPrice = (tripData.fullPrice * 0.5).toFixed(2);
+            document.getElementById('entry-price-display').innerText = `R$ ${entryPrice}`;
+
+            toggleAdmin();
+            resetToHome();
+        }
+
+        // Mostrar Mapa de Assentos
+        function showSeatMap() {
+            const model = document.getElementById('bus-model-select').value;
+            document.getElementById('seat-map-title').innerText = `Escolha seu Assento - ${model}`;
+            
+            generateSeats(model);
+            
+            document.getElementById('search-view').style.display = 'none';
+            document.getElementById('seat-map-view').style.display = 'block';
+        }
+
+        // Gerar Assentos no Grid baseados no modelo
+        function generateSeats(model) {
+            const container = document.getElementById('seats-container');
+            container.innerHTML = '';
+            selectedSeat = null;
+            document.getElementById('pricing-view').style.display = 'none'; // Ocultar o preço até a seleção
+
+            if (model === 'DD56') {
+                // Double Decker
+                createFloorHeader(container, "1º Andar (Poltronas 1 a 44)");
+                generateGrid(1, 44, container);
+                createFloorHeader(container, "2º Andar (Poltronas 46 a 56)");
+                generateGrid(46, 56, container);
+            } else if (model === 'LD44') {
+                generateGrid(1, 44, container);
+            } else if (model === 'LD46') {
+                generateGrid(1, 46, container);
+            }
+        }
+
+        function createFloorHeader(container, text) {
+            const header = document.createElement('div');
+            header.className = 'floor-label';
+            header.innerText = text;
+            container.appendChild(header);
+        }
+
+        function generateGrid(start, end, container) {
+            const grid = document.createElement('div');
+            grid.className = 'seat-grid';
+            if (end - start < 20) grid.classList.add('dd-seat-grid'); // Layout diferente para DD
+
+            for (let i = start; i <= end; i++) {
+                // Pular o corredor
+                if ((i - start) % 4 === 2) {
+                    const aisle = document.createElement('div');
+                    aisle.className = 'aisle';
+                    grid.appendChild(aisle);
+                }
+
+                const seat = document.createElement('div');
+                seat.className = 'seat has-wifi'; // Todos têm Wi-Fi
+                seat.innerText = i;
+                
+                // Simulação de assentos ocupados
+                if (i === start + 2 || i === start + 7) seat.classList.add('occupied');
+                
+                seat.onclick = function() {
+                    if (!seat.classList.contains('occupied')) {
+                        // Limpa seleção anterior
+                        const prevSelected = document.querySelector('.seat.selected');
+                        if (prevSelected) prevSelected.classList.remove('selected');
+                        
+                        // Seleciona novo
+                        seat.classList.add('selected');
+                        selectedSeat = i;
+                        showPricing(); // Mostra o pricing card
+                    }
+                };
+                grid.appendChild(seat);
+            }
+            container.appendChild(grid);
+        }
+
+        // Mostrar Pricing Card
+        function showPricing() {
+            document.getElementById('pricing-view').style.display = 'block';
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+
+        // Confirmar Reserva e Gerar Bilhete
+        function confirmBooking() {
+            const method = document.getElementById('payment-method').value;
+            const model = document.getElementById('bus-model-select').value;
+            const entryPrice = (tripData.fullPrice * 0.5).toFixed(2);
+
+            document.getElementById('ticket-view').style.display = 'block';
+            document.getElementById('ticket-details').innerHTML = `
+                ${tripData.origin} &#10141; ${tripData.dest}<br>
+                Data: ${tripData.date} - ${tripData.time} h<br>
+                Ônibus: ${model} | Poltrona: <strong>${selectedSeat}</strong><br>
+                Pagamento: ${method} | Entrada: R$ ${entryPrice} R$.
+            `;
+
+            // Gerar QR Code Real
+            const qrcodeContainer = document.getElementById('qrcode');
+            qrcodeContainer.innerHTML = ''; // Limpar anterior
+            new QRCode(qrcodeContainer, {
+                text: `TEODOROTURISMO|${selectedSeat}|${tripData.date}|${model}`,
+                width: 128,
+                height: 128
+            });
+
+            // Ocultar mapa e busca
+            document.getElementById('seat-map-view').style.display = 'none';
+            document.getElementById('search-view').style.display = 'none';
+        }
+
+        // Mostrar Seção de Feedback
+        function showFeedbacks() {
+            resetToHome(); // Limpar tudo antes
+            document.getElementById('feedback-view').style.display = 'block';
+            document.getElementById('search-view').style.display = 'none';
+        }
+
+        // Resetar para a Home
+        function resetToHome() {
+            document.getElementById('search-view').style.display = 'block';
+            document.getElementById('seat-map-view').style.display = 'none';
+            document.getElementById('ticket-view').style.display = 'none';
+            document.getElementById('feedback-view').style.display = 'none';
+            window.scrollTo(0, 0);
+        }
+
+        // Simular Envio de Feedback
+        function submitFeedback() {
+            alert('Obrigado pelo seu feedback, Teodoro Turismo agradece!');
+            resetToHome();
+        }
+
+        // Setup para Admin Panel
+        document.getElementById('open-admin').onclick = toggleAdmin;
+    </script>
+</div>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Te
